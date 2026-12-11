@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dandy's World Rewards</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#090d12;color:#e9fff0;
+  font-family:Consolas,monospace;
+}
+header{
+  background:#101c17;border-bottom:2px solid #00ff75;
+  padding:20px;text-align:center;
+}
+h1,h2{color:#00ff75}
+main{max-width:750px;margin:25px auto;padding:15px}
+.card{
+  background:#101a16;border:1px solid #00a94d;
+  border-radius:12px;padding:20px;margin:18px 0;
+}
+.balance{font-size:42px;color:#00ff75;font-weight:bold}
+button{
+  background:#00d966;color:#001b0b;border:0;
+  border-radius:7px;padding:12px 16px;
+  font-weight:bold;cursor:pointer;font-family:inherit;
+}
+button:disabled{opacity:.4;cursor:not-allowed}
+input{
+  background:#07100b;color:white;border:1px solid #00a94d;
+  padding:12px;width:100%;border-radius:6px;
+}
+.progress{
+  height:12px;background:#26352c;border-radius:8px;
+  overflow:hidden;margin:15px 0;
+}
+.bar{height:100%;width:0;background:#00ff75;transition:width .3s}
+.muted{color:#a3c4ad;font-size:13px}
+.reward{display:flex;justify-content:space-between;gap:10px;
+  align-items:center;border-bottom:1px solid #254532;padding:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>✦ DANDY'S WORLD ✦</h1>
+  <div>REWARDS TERMINAL v2.0</div>
+  <p class="muted">PLAY • EARN • COLLECT</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>YOUR ACCOUNT</h2>
+    <input id="username" maxlength="20" placeholder="Enter a nickname">
+    <p id="welcome" class="muted">Welcome, player!</p>
+    <div class="muted">TOTAL POINTS</div>
+    <div class="balance" id="points">0</div>
+    <small class="muted">Demo website points, not Robux.</small>
+  </section>
+
+  <section class="card">
+    <h2>🎮 PLAYTIME MISSION</h2>
+    <p>Play Dandy's World and earn demo points!</p>
+    <div class="muted" id="timer">00:00 / 02:00</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <button id="start">START MISSION</button>
+    <button id="claim" disabled>CLAIM 20 POINTS</button>
+    <p class="muted" id="missionStatus">
+      Start the two-minute demonstration timer.
+    </p>
+    <p class="muted">
+      Timer is a demonstration and cannot independently verify gameplay.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>🏆 DAILY MISSIONS</h2>
+    <div class="reward">
+      <span>Daily login</span>
+      <button id="daily">CLAIM +10</button>
+    </div>
+    <div class="reward">
+      <span>Playtime mission</span>
+      <strong>+20 PTS</strong>
+    </div>
+    <div class="reward">
+      <span>Five-minute challenge</span>
+      <strong>+50 PTS</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🛍️ REWARDS SHOP</h2>
+    <div class="reward">
+      <span>100 points — Mystery badge</span>
+      <button onclick="buy(100,'Mystery badge')">REDEEM</button>
+    </div>
+    <div class="reward">
+      <span>250 points — Special badge</span>
+      <button onclick="buy(250,'Special badge')">REDEEM</button>
+    </div>
+    <p class="muted">Badges are demo-only and do not grant Roblox items.</p>
+  </section>
+
+  <section class="card">
+    <h2>🌐 PLAY DANDY'S WORLD</h2>
+    <button onclick="window.open('https://www.roblox.com/games/','_blank','noopener')">
+      OPEN ROBLOX
+    </button>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+let points=0;
+let elapsed=0;
+let interval=null;
+let completed=false;
+const duration=120;
+
+const $=id=>document.getElementById(id);
+
+function update(){
+  $("points").textContent=points;
+  $("timer").textContent=
+    String(Math.floor(elapsed/60)).padStart(2,"0")+":"+
+    String(elapsed%60).padStart(2,"0")+" / 02:00";
+  $("bar").style.width=(elapsed/duration*100)+"%";
+}
+
+$("username").addEventListener("input",()=>{
+  const name=$("username").value.trim();
+  $("welcome").textContent=name
+    ?"Welcome, "+name+"!"
+    :"Welcome, player!";
+});
+
+$("start").addEventListener("click",()=>{
+  if(interval||completed)return;
+  $("start").disabled=true;
+  $("missionStatus").textContent=
+    "Mission timer running. Have fun!";
+  interval=setInterval(()=>{
+    elapsed++;
+    update();
+    if(elapsed>=duration){
+      clearInterval(interval);
+      interval=null;
+      completed=true;
+      $("claim").disabled=false;
+      $("missionStatus").textContent=
+        "Mission complete! Claim your demo points.";
+    }
+  },1000);
+});
+
+$("claim").addEventListener("click",()=>{
+  if(!completed)return;
+  points+=20;
+  completed=false;
+  elapsed=0;
+  $("claim").disabled=true;
+  $("start").disabled=false;
+  $("missionStatus").textContent=
+    "20 demo points added! Start another mission.";
+  update();
+});
+
+$("daily").addEventListener("click",()=>{
+  const today=new Date().toLocaleDateString();
+  if(localStorage.getItem("dailyClaim")===today){
+    alert("Daily reward already claimed!");
+    return;
+  }
+  localStorage.setItem("dailyClaim",today);
+  points+=10;
+  update();
+  $("daily").disabled=true;
+  $("daily").textContent="CLAIMED";
+});
+
+function buy(cost,item){
+  if(points<cost){
+    alert("Not enough points!");
+    return;
+  }
+  points-=cost;
+  update();
+  alert("Demo redemption: "+item);
+}
+
+if(localStorage.getItem("dailyClaim")===
+   new Date().toLocaleDateString()){
+  $("daily").disabled=true;
+  $("daily").textContent="CLAIMED";
+}
+
+update();
+</script>
+</body>
+</html>
